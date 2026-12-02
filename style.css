@@ -1,0 +1,1150 @@
+/* ==========================================
+   0. GLOBAL RESETS & SCROLLBARS
+   ========================================== */
+
+/* Hide scrollbars globally (WebKit/Blink) */
+*::-webkit-scrollbar {
+    display: none !important;
+}
+
+/* Hide scrollbars globally (Firefox, IE, Edge) */
+* {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+}
+
+/* ==========================================
+   1. THEME TOKENS
+   ========================================== */
+
+/* Base (solid) values. These are used when glass is OFF. */
+:root {
+    --bg-color: #000000;
+    --card-bg: #1c1c1e;
+    --text-main: #ffffff;
+    --text-muted: #8e8e93;
+    --border-color: #38383a;
+    --yellow-accent: #fcd34d;
+    --blue-accent: #60a5fa;
+    --red-accent: #ff453a;
+
+    /* Surface tokens: solid fallbacks */
+    --panel-bg: #1c1c1e;          /* cards, settings box, nav, day columns */
+    --panel-blur: none;
+    --control-bg: #1c1c1e;        /* buttons, inputs, chips, dropdown trigger */
+    --control-blur: none;
+    --control-border: #38383a;
+    --modal-bg: #000000;          /* modal sheets */
+    --modal-blur: none;
+    --menu-bg: #1c1c1e;           /* context menus, dropdown menu */
+    --overlay-blur: blur(10px);   /* dim layer behind modals */
+    --folder-opacity: 1;
+    --glass-edge: none;           /* subtle top highlight on glass */
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Glass ON (default). Fixed blur levels, not configurable. */
+body.glass-on {
+    --panel-bg: rgba(28, 28, 32, 0.46);
+    --panel-blur: blur(20px) saturate(150%);
+    --control-bg: rgba(255, 255, 255, 0.09);
+    --control-blur: blur(30px) saturate(160%);
+    --control-border: rgba(255, 255, 255, 0.16);
+    --modal-bg: rgba(18, 18, 22, 0.62);
+    --modal-blur: blur(34px) saturate(160%);
+    --menu-bg: rgba(28, 28, 32, 0.46);
+    --overlay-blur: blur(12px);
+    --folder-opacity: 0.78;
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+html {
+    color-scheme: dark;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+body::-webkit-scrollbar {
+    display: none;
+}
+
+/* ==========================================
+   2. BACKGROUND LAYER
+   ========================================== */
+/* Default wallpaper: soft gradient. app.js sets a custom (pre-blurred) image
+   and adds .has-custom, which switches the layer to that image. */
+#app-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: #0b0b12;
+    background-image:
+        radial-gradient(circle at 18% 14%, #4a2f7a 0%, transparent 46%),
+        radial-gradient(circle at 88% 30%, #1d4f78 0%, transparent 50%),
+        radial-gradient(circle at 46% 96%, #7a3050 0%, transparent 56%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+#app-background.has-custom {
+    background-color: #0b0b12;
+}
+
+/* ==========================================
+   3. BASE TYPOGRAPHY & LAYOUT
+   ========================================== */
+.serif-italic {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-style: italic;
+    font-weight: 500;
+}
+
+header { padding: 20px; padding-top: 50px; }
+header h1 { font-size: 28px; }
+.date-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+.text-blue { color: var(--blue-accent); }
+.text-red { color: var(--red-accent); }
+.no-border { border-bottom: none; }
+
+/* Keyboard focus visibility */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--blue-accent);
+    outline-offset: 2px;
+}
+
+/* ==========================================
+   4. TABS
+   ========================================== */
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+#tab-home, #tab-courses, #tab-calendar, #tab-settings {
+    padding-bottom: 120px;
+}
+
+/* dvh avoids the iOS Safari toolbar bug; 100vh kept as fallback */
+#tab-schedule.active {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+/* ==========================================
+   5. HOME — TO-DO HEADER & FILTER DROPDOWN
+   ========================================== */
+.todo-header {
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 20px;
+}
+.todo-header > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.add-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background-color: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    background-image:
+        linear-gradient(var(--text-main), var(--text-main)),
+        linear-gradient(var(--text-main), var(--text-main));
+    background-position: center;
+    background-size: 12px 1.5px, 1.5px 12px;
+    background-repeat: no-repeat;
+    border: 1px solid var(--control-border);
+    cursor: pointer;
+    font-size: 0;
+    color: transparent;
+}
+
+/* Custom animated dropdown */
+.custom-dropdown-container {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-trigger {
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    color: var(--text-main);
+    border: 1px solid var(--control-border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 110px;
+    justify-content: space-between;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    background: var(--menu-bg);
+    -webkit-backdrop-filter: var(--modal-blur);
+    backdrop-filter: var(--modal-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    width: 100%;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.dropdown-option {
+    padding: 10px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--text-main);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dropdown-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dropdown-option.selected {
+    color: var(--yellow-accent);
+}
+
+/* Closed: options stagger upward. Open: they travel to 0 (3rd moves fastest). */
+.custom-dropdown-container:not(.open) .dropdown-option:nth-child(1) { transform: translateY(-15px); }
+.custom-dropdown-container:not(.open) .dropdown-option:nth-child(2) { transform: translateY(-35px); }
+.custom-dropdown-container:not(.open) .dropdown-option:nth-child(3) { transform: translateY(-55px); }
+
+.custom-dropdown-container.open .dropdown-menu {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+}
+
+.custom-dropdown-container.open .dropdown-option {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================
+   6. HOME — EMPTY STATE & TASK CARDS
+   ========================================== */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+.task-container {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.task-card {
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+    padding: 16px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid var(--control-border);
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.task-card input[type="checkbox"] {
+    width: 20px; height: 20px;
+    accent-color: var(--text-main);
+    flex-shrink: 0;
+}
+
+/* Pointer events off so long-press/right-click land on the card itself */
+.task-details {
+    pointer-events: none;
+    min-width: 0;
+    flex: 1;
+}
+.task-details h3 {
+    font-size: 15px;
+    font-weight: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.task-details p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.task-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.task-deadline {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+.task-card.is-missed .task-deadline {
+    color: var(--red-accent);
+}
+
+.task-done h3 {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+/* ==========================================
+   7. COURSES TAB
+   ========================================== */
+.search-bar {
+    display: block;
+    margin: 0 20px 20px 20px;
+    width: calc(100% - 40px);
+    padding: 12px 12px 12px 38px;
+    background-color: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="%238e8e93" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>');
+    background-repeat: no-repeat;
+    background-position: 12px center;
+    background-size: 18px;
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-size: 15px;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.search-bar::placeholder {
+    color: var(--text-muted);
+}
+
+.folder-grid {
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.mac-folder {
+    width: 130px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.mac-icon-box {
+    width: 110px;
+    height: 88px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Solid folder (user picked a colour): plain SVG */
+.mac-icon-box img,
+.mac-icon-box svg,
+.folder-glass {
+    pointer-events: none; /* Stops the graphic from intercepting right-clicks */
+}
+
+/* Glass folder (default): a blurred patch of the wallpaper, shaped like a
+   folder by a mask. Uses one step more blur than the panels so it reads
+   as a level above the background. Glass off: a flat dark tint instead. */
+.folder-glass {
+    width: 100%;
+    height: 100%;
+    background: var(--folder-bg);
+    -webkit-backdrop-filter: var(--folder-blur);
+    backdrop-filter: var(--folder-blur);
+    -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 384'><path d='M16 56C16 33.9086 33.9086 16 56 16H184.453C196.248 16 207.509 21.2386 215.111 30.3333L243.689 64.6667C251.291 73.7614 262.552 79 274.347 79H456C478.091 79 496 96.9086 496 119V130H16V56Z' fill='%23000'/><path d='M16 95C16 83.9543 24.9543 75 36 75H476C487.046 75 496 83.9543 496 95V360C496 371.046 487.046 380 476 380H36C24.9543 380 16 371.046 16 360V95Z' fill='%23000'/></svg>");
+    mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 384'><path d='M16 56C16 33.9086 33.9086 16 56 16H184.453C196.248 16 207.509 21.2386 215.111 30.3333L243.689 64.6667C251.291 73.7614 262.552 79 274.347 79H456C478.091 79 496 96.9086 496 119V130H16V56Z' fill='%23000'/><path d='M16 95C16 83.9543 24.9543 75 36 75H476C487.046 75 496 83.9543 496 95V360C496 371.046 487.046 380 476 380H36C24.9543 380 16 371.046 16 360V95Z' fill='%23000'/></svg>");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+
+/* Glass values: a slightly stronger blur than panels, very light fill */
+:root {
+    --folder-bg: #2c2c2e;
+    --folder-blur: none;
+}
+
+body.glass-on {
+    --folder-bg:
+        linear-gradient(155deg,
+            rgba(255, 255, 255, 0.26) 0%,
+            rgba(255, 255, 255, 0.05) 38%,
+            rgba(255, 255, 255, 0.02) 62%,
+            rgba(255, 255, 255, 0.12) 100%);
+    --folder-blur: blur(30px) saturate(120%);
+}
+
+.mac-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 110px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+/* "+ new course" tile */
+.dashed-box {
+    border: none;
+    background-color: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 0;
+    color: transparent;
+    background-image:
+        linear-gradient(var(--text-muted), var(--text-muted)),
+        linear-gradient(var(--text-muted), var(--text-muted));
+    background-position: center;
+    background-size: 18px 2px, 2px 18px;
+    background-repeat: no-repeat;
+    height: 74px;
+    margin-top: 14px;
+}
+
+/* ==========================================
+   8. CONTEXT MENUS
+   ========================================== */
+.context-menu {
+    display: none;
+    position: absolute;
+    background: var(--menu-bg);
+    -webkit-backdrop-filter: var(--modal-blur);
+    backdrop-filter: var(--modal-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 14px;
+    padding: 8px 0;
+    box-shadow: var(--glass-shadow);
+    z-index: 200;
+    width: 160px;
+}
+.context-item {
+    padding: 12px 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.context-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================
+   9. SETTINGS TAB
+   ========================================== */
+.settings-group { margin: 0 20px 24px 20px; }
+.settings-group > label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.settings-box {
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+    border: 1px solid var(--control-border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.settings-row {
+    padding: 16px;
+    border-bottom: 1px solid var(--control-border);
+    font-size: 15px;
+}
+
+/* Small secondary buttons on the right of a settings row */
+.settings-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.settings-action {
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    color: var(--text-main);
+    border: 1px solid var(--control-border);
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.settings-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+/* Toggle: knob moves left/right based on aria-checked (glass toggle only) */
+.toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex-shrink: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 13px;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    cursor: pointer;
+    padding: 0;
+}
+.toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s ease;
+}
+.toggle-switch[aria-checked="true"] {
+    background: var(--blue-accent);
+    border-color: transparent;
+}
+.toggle-switch[aria-checked="true"]::after {
+    transform: translateX(18px);
+}
+
+/* ==========================================
+   10. BOTTOM NAV
+   ========================================== */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    z-index: 50;
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+    border-top: 1px solid var(--control-border);
+    box-shadow: var(--glass-edge);
+}
+
+.bottom-nav button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+.bottom-nav button.active {
+    color: var(--text-main);
+}
+
+.nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 30px;
+    border-radius: 15px;
+    transition: background 0.2s ease;
+}
+
+.nav-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.bottom-nav button.active .nav-icon {
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+}
+
+.nav-text {
+    font-size: 12px;
+    display: none;
+}
+
+/* iPad landscape: show text labels */
+@media (min-width: 1024px) and (orientation: landscape) {
+    .nav-text {
+        display: block;
+    }
+}
+
+/* ==========================================
+   11. MODALS & FORMS
+   ========================================== */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: var(--overlay-blur);
+    backdrop-filter: var(--overlay-blur);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+
+.modal-content {
+    background: var(--modal-bg);
+    -webkit-backdrop-filter: var(--modal-blur);
+    backdrop-filter: var(--modal-blur);
+    width: 90%;
+    max-width: 600px;
+    max-height: 85vh;
+    border-radius: 24px;
+    padding: 24px 20px;
+    overflow-y: auto;
+    border: 1px solid var(--control-border);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
+/* Task modal needs a positioning context for the label overlay */
+#new-task-modal .modal-content {
+    position: relative;
+    overflow-x: hidden;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+.modal-header h2 { font-size: 16px; font-weight: 600; }
+
+.icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.modal-icon-box {
+    width: 64px; height: 64px;
+    margin: 0 auto 24px auto;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+}
+
+.input-group { margin-bottom: 20px; }
+.input-group label,
+.input-group .field-label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: var(--text-main);
+}
+.input-group input {
+    width: 100%;
+    padding: 12px;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    color: var(--text-main);
+    border-radius: 12px;
+    font-size: 15px;
+}
+.input-group input::placeholder {
+    color: var(--text-muted);
+}
+
+/* Muted "(optional)" tag beside the Deadline label */
+.optional-tag {
+    color: var(--text-muted);
+    font-weight: normal;
+}
+
+/* Block-level label used by the schedule time pickers */
+.field-label-block {
+    font-size: 13px;
+    color: var(--text-main);
+    margin-bottom: 8px;
+    display: block;
+}
+
+/* Select / dropdown-style fields. The chevron is for <select> and the label
+   button only; date/time inputs keep their native indicators. */
+.full-dropdown,
+.dropdown-btn {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    color: var(--text-main);
+    border-radius: 12px;
+    font-size: 15px;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url('data:image/svg+xml;utf8,<svg fill="white" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 20px;
+    cursor: pointer;
+    text-align: left;
+    display: block;
+}
+
+/* Date and time inputs: no chevron, native picker kept, dark-friendly icon */
+input[type="date"].full-dropdown,
+input[type="time"].full-dropdown {
+    background-image: none;
+    -webkit-appearance: auto;
+    appearance: auto;
+    cursor: text;
+    min-height: 44px;
+    color-scheme: dark;
+}
+
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+
+.segmented-control {
+    display: flex;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+.seg-btn {
+    flex: 1;
+    padding: 10px;
+    background: none;
+    border: none;
+    color: var(--text-main);
+    cursor: pointer;
+}
+.seg-btn.active {
+    background: var(--yellow-accent);
+    color: #000;
+    font-weight: bold;
+}
+
+.create-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    color: var(--text-muted);
+    border: 1px solid var(--control-border);
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.create-btn.ready {
+    background: var(--text-main);
+    color: var(--bg-color);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ==========================================
+   12. CUSTOM LABEL SHEET
+   ========================================== */
+
+/* Dim + blur layer inside the task modal */
+#custom-label-manager {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    -webkit-backdrop-filter: var(--overlay-blur);
+    backdrop-filter: var(--overlay-blur);
+    z-index: 100;
+    border-radius: inherit;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+/* Bottom sheet */
+.label-sheet-content {
+    background: var(--modal-bg);
+    -webkit-backdrop-filter: var(--modal-blur);
+    backdrop-filter: var(--modal-blur);
+    padding: 20px;
+    border-radius: 24px 24px 0 0;
+    position: relative;
+    box-shadow: var(--glass-edge), 0 -10px 25px rgba(0, 0, 0, 0.35);
+    animation: slideUpSheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes slideUpSheet {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+.close-sheet-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+/* Wrapping chip list */
+#custom-label-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+/* Label chip */
+.custom-label-item {
+    display: inline-flex;
+    align-items: center;
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+/* Chip's delete (×) button */
+.delete-label-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    margin-left: 8px;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.delete-label-btn:hover {
+    color: var(--red-accent);
+}
+
+/* New-label input: glass field with underline-style focus */
+#new-custom-label-input {
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 10px;
+    color: #ffffff;
+    padding: 8px 10px;
+    outline: none;
+}
+#new-custom-label-input::placeholder {
+    color: #ffffff;
+    opacity: 0.6;
+}
+
+/* ==========================================
+   13. SCHEDULE TAB
+   ========================================== */
+.schedule-scroll-container {
+    flex: 1;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0 20px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.schedule-grid {
+    display: flex;
+    gap: 16px;
+    height: 100%;
+}
+
+/* Each day is a glass column */
+.day-column {
+    flex: 1 0 140px;
+    display: block; /* Block (not flex) so the float trick below works */
+    height: 100%;
+    overflow-y: scroll;
+    padding: 0 8px 130px 8px;
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 18px;
+    box-shadow: var(--glass-edge);
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Replaces the flex gap spacing inside each column */
+.day-column > .sched-card,
+.day-column > .add-sched-btn {
+    margin-bottom: 12px;
+    display: block;
+}
+
+/* iOS bounce fix: invisible 1px overflow so the column scrolls */
+.day-column::before {
+    content: '';
+    float: left;
+    width: 1px;
+    height: calc(100% + 1px);
+    margin-left: -1px;
+}
+
+.day-header-text {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: capitalize;
+    margin: 0 -8px 4px -8px;
+    position: sticky;
+    top: 0;
+    background: rgba(0, 0, 0, 0.2);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    padding: 12px 0;
+    border-radius: 18px 18px 0 0;
+    z-index: 2;
+}
+
+.sched-card {
+    background: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    box-shadow: var(--glass-edge);
+    border: 1px solid var(--control-border);
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+}
+.sched-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.sched-time { font-size: 12px; color: var(--blue-accent); margin-bottom: 4px; }
+.sched-room { font-size: 11px; color: var(--text-muted); }
+
+/* Dashed "+" button, also reused for the label sheet's add button */
+.add-sched-btn {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    flex-shrink: 0;
+    border: 1px dashed var(--control-border);
+    border-radius: 14px;
+    background-color: var(--control-bg);
+    -webkit-backdrop-filter: var(--control-blur);
+    backdrop-filter: var(--control-blur);
+    cursor: pointer;
+    font-size: 0;
+    color: transparent;
+    background-image:
+        linear-gradient(var(--text-muted), var(--text-muted)),
+        linear-gradient(var(--text-muted), var(--text-muted));
+    background-position: center;
+    background-size: 14px 2px, 2px 14px;
+    background-repeat: no-repeat;
+}
+
+/* ==========================================
+   14. CALENDAR
+   ========================================== */
+#calendar-view {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* The whole grid sits on one glass panel */
+.calendar-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px 4px;
+    text-align: center;
+    padding: 12px 8px;
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    border: 1px solid var(--control-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
+.calendar-day-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 72px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    transition: background 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.calendar-day-cell.empty {
+    cursor: default;
+}
+
+/* Hover highlight only on the circular number */
+.calendar-day-cell:not(.empty):not(.today):hover .date-number {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.date-number {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: var(--text-main);
+    border-radius: 50%;
+}
+
+.calendar-day-cell.today .date-number {
+    background-color: var(--blue-accent);
+    color: #000;
+    font-weight: bold;
+}
+
+/* Container for deadline dots (dots are inline-styled in app.js) */
+.day-events {
+    width: 100%;
+    flex: 1;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ==========================================
+   15. ACCESSIBILITY
+   ========================================== */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

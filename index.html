@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>folderly</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="glass-on">
+    <!-- BACKGROUND LAYER: sits behind everything. Default gradient in CSS;
+         app.js swaps in the user's chosen (pre-blurred) photo. -->
+    <div id="app-background" aria-hidden="true"></div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main id="app-content">
+
+        <!-- HOME TAB -->
+        <section id="tab-home" class="tab-content active">
+            <header>
+                <h1 id="time-greeting" class="serif-italic" style="font-size: 48px;">good morning</h1>
+                <p class="date-sub" id="home-date">Sunday, 1 November</p>
+            </header>
+
+            <div class="todo-header">
+                <div>
+                    <span class="serif-italic">To-do</span>
+
+                    <!-- Custom animated dropdown (filtering wired up in app.js) -->
+                    <div class="custom-dropdown-container" id="todo-dropdown">
+                        <button class="dropdown-trigger" id="todo-trigger" aria-haspopup="listbox" aria-expanded="false">Ongoing <span style="font-size: 10px;">▼</span></button>
+                        <div class="dropdown-menu" role="listbox">
+                            <div class="dropdown-option selected" data-value="Ongoing" role="option">Ongoing</div>
+                            <div class="dropdown-option" data-value="Missed" role="option">Missed</div>
+                            <div class="dropdown-option" data-value="Completed" role="option">Completed</div>
+                        </div>
+                    </div>
+
+                </div>
+                <button id="add-task-btn" class="add-btn" aria-label="Add to-do">+</button>
+            </div>
+
+            <div id="todo-list" class="task-container"></div>
+
+            <div id="todo-empty" class="empty-state">
+                <div class="empty-icon">📋</div>
+                <p>No tasks to accomplish.</p>
+            </div>
+
+        </section>
+
+        <!-- COURSES TAB -->
+        <section id="tab-courses" class="tab-content">
+            <header class="row-between">
+                <h1 class="serif-italic">Courses</h1>
+                <span class="icon">⋮</span>
+            </header>
+
+            <input type="search" id="course-search" class="search-bar" placeholder="Find a course" aria-label="Search courses">
+
+            <div id="folder-grid" class="folder-grid">
+                <!-- Populated by JS -->
+            </div>
+
+        </section>
+
+        <!-- CALENDAR TAB -->
+        <section id="tab-calendar" class="tab-content">
+            <header class="row-between">
+                <h1 id="calendar-month-header" class="serif-italic text-blue">Month</h1>
+                <h1 id="calendar-year-header" class="serif-italic text-blue">Year</h1>
+            </header>
+
+            <div id="calendar-view" style="padding: 0 20px;">
+                <div class="calendar-weekdays">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+                <div id="calendar-days" class="calendar-days-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SCHEDULE TAB -->
+        <section id="tab-schedule" class="tab-content">
+            <header>
+                <h1 class="serif-italic">Class Schedule</h1>
+                <p class="date-sub" id="schedule-date">Sunday, November 1</p>
+            </header>
+            <div class="schedule-scroll-container">
+                <div class="schedule-grid" id="schedule-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="tab-settings" class="tab-content">
+            <header>
+                <h1 class="serif-italic">Settings</h1>
+            </header>
+
+            <!-- Appearance -->
+            <div class="settings-group">
+                <label>Appearance</label>
+                <div class="settings-box">
+                    <div class="settings-row row-between">
+                        <span>Glass effect</span>
+                        <button id="glass-toggle" class="toggle-switch" role="switch" aria-checked="true" aria-label="Glass effect"></button>
+                    </div>
+                    <div class="settings-row row-between">
+                        <span>Background</span>
+                        <div class="settings-actions">
+                            <button id="choose-bg-btn" class="settings-action">Choose</button>
+                            <button id="reset-bg-btn" class="settings-action">Reset</button>
+                        </div>
+                    </div>
+                    <div class="settings-row settings-note no-border">
+                        Glass shows best over a photo. Choose one to see the effect.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Integrations (placeholders: no calendar or Drive logic yet) -->
+            <div class="settings-group">
+                <label>Integrations</label>
+                <div class="settings-box">
+                    <div class="settings-row row-between">
+                        <span>📅 Apple Calendar</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                    <div class="settings-row row-between">
+                        <span>📆 Google Calendar</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                    <div class="settings-row row-between no-border">
+                        <span>📝 Apple Reminders</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NEW TASK MODAL -->
+        <div id="new-task-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button id="close-modal-btn" class="icon-btn" aria-label="Close">⌄</button>
+                    <h2>New To-do</h2>
+                    <div style="width: 24px;"></div>
+                </div>
+
+                <div class="modal-icon-box">📝</div>
+
+                <div class="input-group">
+                    <label for="task-title-input">To-do</label>
+                    <input type="text" id="task-title-input" placeholder="Enter to-do">
+                </div>
+
+                <div class="input-group">
+                    <span class="field-label">Label</span>
+                    <div class="segmented-control" id="label-type-toggle">
+                        <button class="seg-btn active" data-type="course">Course</button>
+                        <button class="seg-btn" data-type="custom">Custom</button>
+                    </div>
+                    <select id="task-course-select" class="full-dropdown" aria-label="Course">
+                        <option value="">Select a course</option>
+                        <!-- Populated by JS -->
+                    </select>
+                    <button id="task-custom-select-btn" class="dropdown-btn" style="display: none;">
+                        <span id="selected-custom-label">Select a label</span>
+                    </button>
+                </div>
+
+                <div class="settings-row row-between no-border" style="padding: 16px 0;">
+                    <span>Subto-dos</span>
+                    <span>›</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="task-desc-input">Description</label>
+                    <input type="text" id="task-desc-input" placeholder="Enter a description">
+                </div>
+
+                <div class="input-group">
+                    <label for="task-deadline-input">Deadline <span class="optional-tag">(optional)</span></label>
+                    <input type="date" id="task-deadline-input" class="full-dropdown">
+                </div>
+
+                <button id="create-task-btn" class="create-btn">Create</button>
+
+                <!-- Custom Label Manager -->
+                <div id="custom-label-manager">
+                    <div class="label-sheet-content">
+                        <!-- The top-right close button -->
+                        <button id="close-label-manager" class="close-sheet-btn" aria-label="Close labels">&times;</button>
+
+                        <h3 style="margin-top: 0; margin-bottom: 15px; font-size: 16px;">Custom Labels</h3>
+
+                        <div id="custom-label-list"></div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <input type="text" id="new-custom-label-input" placeholder="new label name" aria-label="New label name" style="flex: 1;">
+                            <button id="add-custom-label-btn" class="add-sched-btn" style="width: 40px; height: 40px; border-radius: 8px;" aria-label="Add label">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW COURSE MODAL -->
+        <div id="new-course-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button id="close-course-modal-btn" class="icon-btn" aria-label="Close">⌄</button>
+                    <h2>New Course</h2>
+                    <div style="width: 24px;"></div>
+                </div>
+
+                <div class="input-group">
+                    <label for="course-title-input">Course Name</label>
+                    <input type="text" id="course-title-input" placeholder="e.g. course 2">
+                </div>
+
+                <button id="create-course-btn" class="create-btn ready">Create</button>
+            </div>
+        </div>
+
+        <!-- CONTEXT MENUS & HIDDEN INPUTS -->
+        <div id="context-menu" class="context-menu">
+            <div class="context-item" id="ctx-rename">Rename</div>
+            <div class="context-item" id="ctx-color">Change Colour</div>
+            <div class="context-item" id="ctx-color-reset">Reset Colour</div>
+            <div class="context-item text-red" id="ctx-delete">Delete</div>
+        </div>
+        <div id="task-context-menu" class="context-menu">
+            <div class="context-item" id="ctx-task-edit">Edit Details</div>
+            <div class="context-item text-red" id="ctx-task-delete">Delete</div>
+        </div>
+        <input type="color" id="hidden-color-picker" style="display: none;">
+        <input type="file" id="background-picker" accept="image/*" style="display: none;">
+    </main>
+
+    <!-- SCHEDULE MODAL -->
+    <div id="schedule-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button id="close-sched-modal" class="icon-btn" aria-label="Close">⌄</button>
+                <h2>New Schedule</h2>
+                <button id="delete-sched-btn" class="icon-btn text-red" style="font-size: 20px; display: none;" aria-label="Delete schedule">🗑</button>
+            </div>
+
+            <div class="input-group">
+                <label for="sched-title-input">Title</label>
+                <input type="text" id="sched-title-input" placeholder="e.g. Physics Lecture">
+            </div>
+
+            <div class="input-group">
+                <label for="sched-room-input">Room Location</label>
+                <input type="text" id="sched-room-input" placeholder="e.g. Room 302">
+            </div>
+
+            <div class="row-between no-border" style="margin-bottom: 24px;">
+                <div style="flex: 1; margin-right: 8px;">
+                    <label for="sched-start-input" class="field-label-block">Start Time</label>
+                    <input type="time" id="sched-start-input" class="full-dropdown">
+                </div>
+                <div style="flex: 1; margin-left: 8px;">
+                    <label for="sched-end-input" class="field-label-block">End Time</label>
+                    <input type="time" id="sched-end-input" class="full-dropdown">
+                </div>
+            </div>
+
+            <button id="save-sched-btn" class="create-btn">Save</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav" id="bottom-nav">
+        <button data-target="tab-home" class="active" aria-label="Home">
+            <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+            </span>
+            <span class="nav-text">Home</span>
+        </button>
+        <button data-target="tab-courses" aria-label="Courses">
+            <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </span>
+            <span class="nav-text">Courses</span>
+        </button>
+        <button data-target="tab-calendar" aria-label="Calendar">
+            <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
+            </span>
+            <span class="nav-text">Calendar</span>
+        </button>
+        <button data-target="tab-schedule" aria-label="Schedule">
+            <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>
+            </span>
+            <span class="nav-text">Schedule</span>
+        </button>
+        <button data-target="tab-settings" aria-label="Settings">
+            <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+            </span>
+            <span class="nav-text">Settings</span>
+        </button>
+    </nav>
+
+    <script src="app.js"></script>
+</body>
+</html>
